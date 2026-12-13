@@ -1,0 +1,1973 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>持仓</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #f7f5f0;
+  --paper: #fffdf8;
+  --ink: #2b2b2b;
+  --muted: #8b8578;
+  --line: #e9e3d6;
+  --gold: #b08d57;
+  --fs: 1;
+  --veil: rgba(247,245,240,.9);
+  --up: #b5443c;
+  --down: #4a7c59;
+}
+
+html, body { height: 100%; }
+body {
+  background-color: var(--bg);
+  background-image: var(--bg-image, none);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color .3s;
+}
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background: var(--veil);
+  z-index: -1; pointer-events: none;
+}
+.serif { font-family: Georgia, "Songti SC", "SimSun", serif; }
+#app { min-height: 100vh; position: relative; }
+
+.auth { display: flex; min-height: 100vh; }
+.art { position: relative; flex: 1.15; overflow: hidden; background: #efe7d8; }
+.art-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.art-caption { position: absolute; left: 58px; bottom: 70px; color: #57503f; }
+.art-caption .t { font-size: 27px; letter-spacing: 10px; }
+.art-caption .s { margin-top: 14px; font-size: 12px; letter-spacing: 2px; color: #8b8271; }
+
+.panel { width: 480px; flex: none; display: flex; align-items: center; justify-content: center; padding: 40px; background: var(--paper); }
+.panel-inner { width: 100%; max-width: 280px; }
+.form-brand { font-size: 30px; letter-spacing: 10px; text-indent: 10px; }
+.form-sub { font-size: 12px; color: var(--muted); letter-spacing: 2px; margin: 10px 0 40px; }
+
+.auth-form input {
+  display: block; width: 100%; border: none; border-bottom: 1px solid var(--line);
+  background: transparent; padding: 13px 2px; font-size: 14px; color: var(--ink); margin-bottom: 20px;
+}
+.auth-form input::placeholder { color: #c3bdaf; }
+.auth-form input:focus { outline: none; border-bottom-color: var(--gold); }
+
+.btn-primary {
+  width: 100%; background: var(--ink); color: var(--paper); border: none;
+  padding: 14px; border-radius: 999px; font-size: 14px; letter-spacing: 5px;
+  text-indent: 5px; margin-top: 12px; cursor: pointer;
+}
+.btn-primary:active { opacity: .85; }
+.auth-switch { margin-top: 26px; font-size: 12px; color: var(--muted); letter-spacing: 1px; cursor: pointer; text-align: center; }
+.auth-note { margin-top: 56px; font-size: 11px; color: var(--muted); opacity: .7; letter-spacing: 1px; text-align: center; }
+
+.app { display: block; min-height: 100vh; }
+.sidebar { display: none; }
+
+.mobile-header { display: flex; justify-content: space-between; align-items: baseline; padding: 28px 22px 8px; }
+.brand-sm { font-size: 19px; letter-spacing: 7px; text-indent: 7px; }
+.mh-right { display: flex; gap: 16px; font-size: 11px; color: var(--muted); }
+.mh-right span { cursor: pointer; letter-spacing: 1px; }
+
+main { max-width: 480px; margin: 0 auto; padding: 0 20px 92px; }
+
+.hero { text-align: center; padding: 40px 0 30px; }
+.hero-label { font-size: 10px; letter-spacing: 7px; color: var(--muted); text-indent: 7px; }
+.hero-num {
+  font-family: Georgia, "Songti SC", serif;
+  font-size: calc(46px * var(--fs));
+  letter-spacing: -1.2px; margin-top: 14px; line-height: 1.2;
+}
+.hero-sub { margin-top: 14px; font-size: calc(12px * var(--fs)); color: var(--muted); }
+.hero-sub .sep { margin: 0 8px; opacity: .5; }
+
+.index-list { border-top: 1px solid var(--line); }
+.index-row {
+  display: flex; align-items: baseline; padding: 15px 2px;
+  border-bottom: 1px solid var(--line); font-size: calc(13px * var(--fs));
+  cursor: pointer;
+}
+.index-row:hover { opacity: .75; }
+.index-name { flex: 1; color: var(--muted); letter-spacing: 1px; }
+.index-price { font-family: Georgia, "Songti SC", serif; margin-right: 16px; }
+.index-chg { font-family: Georgia, "Songti SC", serif; width: 64px; text-align: right; font-size: calc(12px * var(--fs)); }
+
+.section-label {
+  font-size: 10px; letter-spacing: 4px; color: var(--muted); opacity: .8;
+  text-indent: 4px; margin: 30px 0 6px;
+}
+.section-head {
+  display: flex; justify-content: space-between; align-items: center;
+  margin: 30px 0 10px;
+}
+.section-head .section-label { margin: 0; }
+.refresh {
+  font-size: 11px; color: var(--muted); cursor: pointer; letter-spacing: 1px;
+  display: flex; align-items: center; gap: 4px;
+}
+.refresh:hover { color: var(--ink); }
+.refresh.spin { pointer-events: none; opacity: .5; }
+
+.news-switch { display: flex; gap: 8px; margin: 24px 0 6px; }
+.news-switch span {
+  font-size: 12px; padding: 6px 16px; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--muted);
+  cursor: pointer; letter-spacing: 1px;
+}
+.news-switch span.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+.card {
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
+  margin: 0 0 34px;
+  box-shadow: none;
+}
+.card:last-child { margin-bottom: 0; }
+
+.line { display: flex; justify-content: space-between; align-items: baseline; font-size: calc(13px * var(--fs)); padding: 6px 0; }
+.label { color: var(--muted); }
+.sub { font-size: calc(11px * var(--fs)); color: var(--muted); line-height: 1.6; }
+.name { font-size: calc(15px * var(--fs)); font-weight: 600; letter-spacing: .5px; }
+.big, .num { font-family: Georgia, "Songti SC", serif; }
+.up { color: var(--up); }
+.down { color: var(--down); }
+
+.holding-row {
+  display: flex; justify-content: space-between; align-items: flex-end;
+  padding: 18px 2px; border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+.holding-row:hover { opacity: .78; }
+.holding-row:last-child { border-bottom: none; padding-bottom: 4px; }
+.holding-right { text-align: right; }
+.holding-right .price { font-family: Georgia, "Songti SC", serif; font-size: calc(17px * var(--fs)); }
+.holding-right .pl { font-family: Georgia, "Songti SC", serif; font-size: calc(13px * var(--fs)); margin-top: 2px; }
+
+.feed { padding: 4px 0 20px; }
+.feed-card {
+  background: transparent;
+  border-radius: 0;
+  margin-bottom: 0;
+  padding-bottom: 26px;
+  margin-top: 26px;
+  cursor: pointer;
+  border-bottom: 1px solid var(--line);
+}
+.feed-card:first-child { margin-top: 0; }
+.feed-card:hover { opacity: .78; }
+.feed-thumb {
+  width: 100%; height: 200px; overflow: hidden;
+  border-radius: 10px; background: var(--line); margin-bottom: 18px;
+}
+.feed-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.feed-body { padding: 0; }
+.feed-title {
+  font-size: calc(18px * var(--fs));
+  line-height: 1.55;
+  font-weight: 600;
+  letter-spacing: .3px;
+}
+.feed-intro {
+  margin-top: 12px;
+  font-size: calc(13px * var(--fs));
+  color: var(--muted);
+  line-height: 1.8;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.feed-meta { margin-top: 16px; font-size: 10px; color: var(--muted); opacity: .7; letter-spacing: 1px; display: flex; justify-content: space-between; align-items: center; }
+.star { color: var(--gold); font-size: 13px; opacity: .9; }
+
+.article { max-width: 720px; margin: 0 auto; padding: 16px 24px 60px; }
+.article-bar {
+  padding: 8px 0 26px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.back { font-size: calc(13px * var(--fs)); color: var(--muted); cursor: pointer; letter-spacing: 1px; }
+.back:hover { color: var(--ink); }
+.fav-btn {
+  font-size: 12px; color: var(--muted); cursor: pointer; letter-spacing: 1px;
+  border: 1px solid var(--line); border-radius: 999px; padding: 5px 14px;
+}
+.fav-btn.on { color: var(--gold); border-color: var(--gold); }
+.article-title { font-size: calc(26px * var(--fs)); line-height: 1.5; font-weight: 600; letter-spacing: .5px; }
+.article-meta { margin: 18px 0 30px; font-size: 11px; color: var(--muted); letter-spacing: 1px; }
+.article p { font-size: calc(15px * var(--fs)); line-height: 2.05; margin-bottom: 22px; text-align: justify; color: var(--ink); }
+.article-foot { margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--line); }
+.article-foot a { color: var(--gold); text-decoration: none; font-size: 12px; }
+
+/* 月历 */
+.cal-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.cal-nav .m { font-family: Georgia, "Songti SC", serif; font-size: calc(15px * var(--fs)); letter-spacing: 2px; }
+.cal-nav span.arrow { font-size: 16px; color: var(--muted); cursor: pointer; padding: 0 8px; }
+.cal-nav span.arrow:hover { color: var(--ink); }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.cal-head { font-size: 9px; color: var(--muted); text-align: center; padding-bottom: 4px; letter-spacing: 1px; }
+.cal-cell {
+  aspect-ratio: 1 / 1;
+  border-radius: 9px;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  font-size: 10px;
+  background: rgba(0,0,0,.03);
+  color: var(--muted);
+}
+.cal-cell.up { background: rgba(181,68,60,.13); color: var(--up); }
+.cal-cell.down { background: rgba(74,124,89,.13); color: var(--down); }
+.cal-cell .v { font-size: 8px; font-family: Georgia, "Songti SC", serif; margin-top: 1px; }
+
+.edit-banner {
+  background: rgba(176,141,87,.12);
+  border: 1px solid rgba(176,141,87,.35);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 11px;
+  color: var(--gold);
+  margin-bottom: 14px;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.edit-banner span { cursor: pointer; text-decoration: underline; }
+
+.code-wrap { position: relative; }
+.suggest {
+  position: absolute; top: 100%; left: 0; right: 0;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
+  z-index: 30; max-height: 208px; overflow-y: auto;
+  box-shadow: 0 8px 20px rgba(0,0,0,.08); margin-top: 2px;
+}
+.suggest div { padding: 10px 12px; font-size: 13px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); }
+.suggest div:last-child { border-bottom: none; }
+.suggest div:hover { background: rgba(176,141,87,.09); }
+.suggest .c { color: var(--muted); font-size: 11px; font-family: Georgia, "Songti SC", serif; }
+.qty-chips { display: flex; gap: 6px; margin: -6px 0 14px; flex-wrap: wrap; }
+.qty-chips span { font-size: 11px; padding: 4px 13px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); cursor: pointer; }
+.qty-chips span:hover { border-color: var(--gold); color: var(--gold); }
+
+input, button { font-family: inherit; }
+input[type=text], input[type=password], input[type=number], input:not([type]) {
+  width: 100%; border: none; border-bottom: 1px solid var(--line);
+  background: transparent; padding: 10px 2px;
+  font-size: calc(14px * var(--fs)); margin-bottom: 14px; color: var(--ink);
+}
+input:focus { outline: none; border-bottom-color: var(--gold); }
+input[type=range] { width: 100%; padding: 0; border: none; margin: 10px 0; accent-color: var(--gold); }
+
+.field { margin-bottom: 18px; }
+.field > label {
+  display: block; font-size: 10px; letter-spacing: 2px;
+  color: var(--muted); margin-bottom: 6px;
+}
+.field-line {
+  display: flex; align-items: baseline;
+  border-bottom: 1px solid var(--line); padding-bottom: 6px;
+}
+.field-line input {
+  flex: 1; width: auto; border: none; background: transparent;
+  padding: 2px 0; margin: 0;
+  font-size: calc(15px * var(--fs)); color: var(--ink);
+}
+.field-line input:focus { outline: none; }
+.field-line .unit {
+  flex: none; font-size: 11px; color: var(--muted); margin-left: 10px; letter-spacing: 1px;
+}
+.field:focus-within .field-line { border-bottom-color: var(--gold); }
+.field .code-wrap input { margin-bottom: 0; }
+.field .qty-chips { margin: 8px 0 0; }
+
+button {
+  border: 1px solid var(--ink); background: transparent; color: var(--ink);
+  padding: 10px 18px; border-radius: 999px;
+  font-size: calc(12px * var(--fs)); letter-spacing: 1.5px; cursor: pointer;
+}
+button.solid { background: var(--ink); color: var(--paper); }
+button.mini { padding: 6px 14px; font-size: calc(11px * var(--fs)); }
+button.buy { background: var(--up); border-color: var(--up); color: #fff; }
+button.sell { background: var(--down); border-color: var(--down); color: #fff; }
+button.ghost { border-color: var(--line); color: var(--muted); }
+button.tiny { padding: 3px 10px; font-size: 10px; border-color: var(--line); color: var(--muted); }
+
+.seg { display: flex; gap: 6px; margin-bottom: 18px; }
+.seg button { flex: 1; padding: 8px 0; font-size: 11px; letter-spacing: 1px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.chips span {
+  font-size: calc(11px * var(--fs)); padding: 6px 15px;
+  border: 1px solid var(--line); border-radius: 999px;
+  color: var(--muted); cursor: pointer; background: var(--paper); letter-spacing: 1px;
+}
+
+.hint { text-align: center; color: var(--muted); padding: 64px 0; font-size: calc(12px * var(--fs)); letter-spacing: 2px; }
+.note { font-size: 10px; color: var(--muted); opacity: .75; line-height: 2; margin-top: 34px; text-align: center; letter-spacing: 1px; }
+
+.chart { width: 100%; height: 180px; display: block; }
+.chart-title { font-size: 10px; color: var(--muted); opacity: .85; letter-spacing: 3px; text-indent: 3px; margin-bottom: 14px; }
+
+.order { font-size: calc(12px * var(--fs)); }
+.order-row { display: flex; justify-content: space-between; padding: 5px 2px; }
+.order-row .num { font-family: Georgia, "Songti SC", serif; }
+
+.tabbar {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 560px; display: flex;
+  background: var(--paper); opacity: .97; backdrop-filter: blur(14px);
+}
+.tabbar div {
+  flex: 1; text-align: center; padding: 14px 0 16px;
+  font-size: 10px; color: var(--muted); opacity: .7;
+  letter-spacing: 1px; cursor: pointer; position: relative;
+}
+.tabbar div.active { color: var(--ink); opacity: 1; }
+.tabbar div.active::after {
+  content: ''; position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%);
+  width: 3px; height: 3px; border-radius: 50%; background: var(--gold);
+}
+
+.mask { position: fixed; inset: 0; background: rgba(0,0,0,.28); z-index: 60; }
+.drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; width: 340px; max-width: 90vw;
+  background: var(--paper); z-index: 61; padding: 32px 26px; overflow-y: auto;
+  box-shadow: -8px 0 28px rgba(0,0,0,.08); animation: slideIn .22s ease;
+}
+@keyframes slideIn { from { transform: translateX(24px); opacity: 0 } to { transform: none; opacity: 1 } }
+.drawer-title { font-size: 18px; letter-spacing: 5px; text-indent: 5px; margin-bottom: 28px; }
+.drawer-group { margin-bottom: 28px; }
+.drawer-label { font-size: 10px; letter-spacing: 3px; color: var(--muted); margin-bottom: 12px; }
+.theme-list { display: flex; gap: 12px; }
+.theme-dot { width: 40px; height: 40px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
+.fs-list { display: flex; gap: 10px; }
+.fs-list button { flex: 1; }
+.drawer-row { display: flex; gap: 10px; align-items: center; }
+.file-btn {
+  display: inline-block; border: 1px solid var(--line); border-radius: 999px;
+  padding: 9px 16px; font-size: 12px; color: var(--muted); cursor: pointer; letter-spacing: 1px;
+}
+.drawer-close { margin-top: 10px; width: 100%; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 98px;
+  transform: translateX(-50%);
+  background: var(--ink); color: var(--paper);
+  padding: 11px 24px; border-radius: 999px;
+  font-size: 13px; letter-spacing: 1px; line-height: 1.5;
+  z-index: 130; max-width: 78vw; text-align: center;
+  animation: toastIn .18s ease;
+}
+.toast.err { background: var(--up); }
+@keyframes toastIn {
+  from { opacity: 0; transform: translate(-50%, 10px); }
+  to   { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.confirm {
+  position: fixed; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--paper);
+  border-radius: 16px;
+  padding: 30px 26px 22px;
+  width: 300px; max-width: 84vw;
+  z-index: 120;
+  box-shadow: 0 18px 50px rgba(0,0,0,.16);
+  animation: toastIn .16s ease;
+}
+.confirm-text { font-size: 14px; line-height: 1.75; text-align: center; margin-bottom: 26px; }
+.confirm-btns { display: flex; gap: 10px; }
+.confirm-btns button { flex: 1; }
+
+@media (min-width: 920px) {
+  .app { display: flex; }
+  .sidebar {
+    display: flex; flex-direction: column; width: 232px; flex: none;
+    height: 100vh; position: sticky; top: 0; padding: 44px 30px 32px;
+    border-right: 1px solid var(--line);
+  }
+  .side-brand { font-size: 21px; letter-spacing: 9px; text-indent: 9px; }
+  .side-sub { font-size: 10px; color: var(--muted); letter-spacing: 2px; margin-top: 8px; }
+  .side-nav { margin-top: 56px; flex: 1; }
+  .side-nav div {
+    font-size: 13px; color: var(--muted); letter-spacing: 3px;
+    padding: 13px 0 13px 14px; cursor: pointer;
+    border-left: 2px solid transparent; margin-left: -14px; transition: color .2s;
+  }
+  .side-nav div:hover { color: var(--ink); }
+  .side-nav div.active { color: var(--ink); border-left-color: var(--gold); }
+  .side-foot { display: flex; flex-direction: column; gap: 10px; font-size: 11px; color: var(--muted); letter-spacing: 1px; }
+  .side-foot span { cursor: pointer; }
+  .side-foot span:hover { color: var(--ink); }
+  .mobile-header { display: none; }
+  .tabbar { display: none; }
+  main { max-width: 1120px; margin: 0 auto; padding: 52px 56px 72px; }
+  .hero { padding: 8px 0 30px; text-align: left; }
+  .hero-num { font-size: calc(60px * var(--fs)); }
+  .index-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; }
+  .holdings-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; }
+  .market-cols { display: grid; grid-template-columns: 340px 1fr; gap: 40px; align-items: start; }
+  .chart { height: 260px; }
+  .home-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
+  .section-label { margin-top: 40px; }
+  .feed { display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; align-items: start; }
+  .feed-thumb { height: 220px; }
+  .cal-cell { font-size: 11px; }
+  .cal-cell .v { font-size: 9px; }
+}
+
+@media (max-width: 860px) {
+  .auth { flex-direction: column; }
+  .art { flex: none; height: 32vh; min-height: 200px; }
+  .art-caption { left: 30px; bottom: 24px; }
+  .art-caption .t { font-size: 20px; letter-spacing: 7px; }
+  .art-caption .s { margin-top: 8px; }
+  .panel { width: 100%; flex: 1; padding: 32px 26px 52px; }
+  .panel-inner { max-width: 320px; }
+  .hero-num { font-size: calc(40px * var(--fs)); }
+  .cal-cell { font-size: 9px; }
+  .cal-cell .v { font-size: 7px; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div v-if="!user" class="auth">
+    <div class="art">
+      <svg class="art-svg" viewBox="0 0 800 1200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#f8f3e9"/>
+            <stop offset="55%" stop-color="#eee5d6"/>
+            <stop offset="100%" stop-color="#e2d7c4"/>
+          </linearGradient>
+          <radialGradient id="sunglow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#e9c9a0" stop-opacity="0.75"/>
+            <stop offset="100%" stop-color="#e9c9a0" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ece2d0"/>
+            <stop offset="100%" stop-color="#f6f1e6"/>
+          </linearGradient>
+        </defs>
+        <rect width="800" height="1200" fill="url(#sky)"/>
+        <circle cx="588" cy="330" r="180" fill="url(#sunglow)"/>
+        <circle cx="588" cy="330" r="56" fill="#e5c39a" opacity="0.65"/>
+        <path d="M-40 780 L150 530 L330 780 Z" fill="#dad0bd" opacity="0.55"/>
+        <path d="M200 800 L430 480 L660 800 Z" fill="#cec1a9" opacity="0.5"/>
+        <path d="M520 810 L700 575 L860 810 Z" fill="#c4b69d" opacity="0.45"/>
+        <path d="M-60 900 L220 650 L430 900 L610 715 L860 920 L860 1200 L-60 1200 Z" fill="#b9ab91" opacity="0.5"/>
+        <path d="M-60 915 L860 915 L860 1200 L-60 1200 Z" fill="url(#water)"/>
+        <path d="M-60 960 Q 200 940 430 960 T 860 960" stroke="#d9cdb7" stroke-width="2" fill="none" opacity="0.8"/>
+        <path d="M-60 1020 Q 200 1000 430 1020 T 860 1020" stroke="#d9cdb7" stroke-width="2" fill="none" opacity="0.55"/>
+        <path d="M-60 1080 Q 200 1060 430 1080 T 860 1080" stroke="#d9cdb7" stroke-width="2" fill="none" opacity="0.35"/>
+      </svg>
+      <div class="art-caption">
+        <div class="t serif">山水之间</div>
+        <div class="s">记下每一笔 · 看清每一分</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-inner">
+        <div class="form-brand serif">持 仓</div>
+        <div class="form-sub">{{ mode === 'login' ? '登录你的账本' : '创建一个新账本' }}</div>
+        <div class="auth-form">
+          <input v-model="authForm.username" placeholder="用户名" />
+          <input v-model="authForm.password" type="password" placeholder="密码" />
+          <input v-if="mode === 'register'" v-model="authForm.password2" type="password" placeholder="确认密码" />
+          <button class="btn-primary" @click="submitAuth">{{ mode === 'login' ? '登 录' : '注 册' }}</button>
+          <div class="auth-switch" @click="toggleMode">
+            {{ mode === 'login' ? '还没有账号 · 去注册' : '已有账号 · 去登录' }}
+          </div>
+        </div>
+        <div class="auth-note">本工具仅用于个人记录 · 不构成投资建议</div>
+      </div>
+    </div>
+  </div>
+
+  <div v-else class="app">
+    <aside class="sidebar">
+      <div class="side-brand serif">持 仓</div>
+      <div class="side-sub">HOLDING BOOK</div>
+      <nav class="side-nav">
+        <div :class="{active: tab==='home' && !newsDetail}" @click="go('home')">首页</div>
+        <div :class="{active: tab==='market' && !newsDetail}" @click="go('market')">行情</div>
+        <div :class="{active: tab==='holding' && !newsDetail}" @click="go('holding')">持仓</div>
+        <div :class="{active: tab==='watch' && !newsDetail}" @click="go('watch')">自选</div>
+        <div :class="{active: tab==='records' && !newsDetail}" @click="go('records')">流水</div>
+        <div :class="{active: tab==='news' && !newsDetail}" @click="go('news')">资讯</div>
+      </nav>
+      <div class="side-foot">
+        <span @click="settingsOpen = true">设置</span>
+        <span @click="logout">{{ user.username }} · 退出</span>
+      </div>
+    </aside>
+
+    <div class="mobile-header">
+      <div class="brand-sm serif">持 仓</div>
+      <div class="mh-right">
+        <span @click="settingsOpen = true">设置</span>
+        <span @click="logout">{{ user.username }} · 退出</span>
+      </div>
+    </div>
+
+    <main>
+      <div v-if="newsDetail" class="article">
+        <div class="article-bar">
+          <span class="back" @click="closeNews">‹ 返回资讯</span>
+          <span class="fav-btn" :class="{on: isFav(newsDetail.url)}" @click="toggleFav(newsDetail)">
+            {{ isFav(newsDetail.url) ? '★ 已收藏' : '☆ 收藏' }}
+          </span>
+        </div>
+
+        <div class="article-title serif">{{ newsDetail.title }}</div>
+        <div class="article-meta">{{ newsDetail.media }}<span v-if="newsDetail.time"> · {{ newsDetail.time }}</span></div>
+
+        <div v-if="articleLoading" class="hint">正在读取正文…</div>
+
+        <template v-else>
+          <p v-for="(p, i) in newsDetail.paragraphs" :key="i">{{ p }}</p>
+          <p v-if="!newsDetail.paragraphs.length">{{ newsDetail.intro || '这条资讯暂无正文摘要。' }}</p>
+        </template>
+
+        <div class="article-foot">
+          <a :href="newsDetail.url" target="_blank" rel="noopener">查看原文 ↗</a>
+        </div>
+      </div>
+
+      <template v-else>
+        <div v-if="tab === 'home'">
+          <div class="hero">
+            <div class="hero-label">总 资 产</div>
+            <div class="hero-num">{{ totals.mv.toFixed(2) }}</div>
+            <div class="hero-sub">
+              <span :class="totals.tp >= 0 ? 'up' : 'down'">今日 {{ totals.tp >= 0 ? '+' : '' }}{{ totals.tp.toFixed(2) }}</span>
+              <span class="sep">·</span>
+              <span :class="totals.pf >= 0 ? 'up' : 'down'">累计 {{ totals.pf >= 0 ? '+' : '' }}{{ totals.pf.toFixed(2) }}（{{ totals.pct.toFixed(2) }}%）</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="chart-title">收 益 曲 线</div>
+            <canvas ref="navChart" class="chart"></canvas>
+            <div v-if="navHistory.length < 2" class="sub" style="text-align:center;margin-top:8px">
+              至少需要两天的记录才能画出曲线
+            </div>
+          </div>
+
+          <div class="index-list">
+            <div class="index-row" v-for="i in indices" :key="i.code" @click="openStock(i.code)">
+              <span class="index-name">{{ i.name }}</span>
+              <span class="index-price" :class="i.change >= 0 ? 'up' : 'down'">{{ i.price }}</span>
+              <span class="index-chg" :class="i.change >= 0 ? 'up' : 'down'">{{ i.changePercent }}%</span>
+            </div>
+          </div>
+
+          <template v-if="movers.top.length">
+            <div class="section-label">今 日 涨 跌</div>
+            <div class="index-list">
+              <div class="index-row" v-for="m in movers.top" :key="'t' + m.code" @click="openStock(m.code)">
+                <span class="index-name">{{ m.name }}</span>
+                <span class="index-chg up" style="width:auto">{{ m.pct.toFixed(2) }}%</span>
+              </div>
+              <div class="index-row" v-for="m in movers.bottom" :key="'b' + m.code" @click="openStock(m.code)">
+                <span class="index-name">{{ m.name }}</span>
+                <span class="index-chg down" style="width:auto">{{ m.pct.toFixed(2) }}%</span>
+              </div>
+            </div>
+          </template>
+
+          <div class="note">行情来自公开接口 · 仅供参考<br>不构成任何投资建议</div>
+        </div>
+
+        <div v-if="tab === 'news'">
+          <div class="news-switch">
+            <span :class="{on: newsView === 'latest'}" @click="showLatest">最新</span>
+            <span :class="{on: newsView === 'fav'}" @click="newsView = 'fav'">收藏 {{ favorites.length }}</span>
+          </div>
+
+          <template v-if="newsView === 'latest'">
+            <div class="section-head">
+              <div class="section-label">财 经 快 讯</div>
+              <div style="display:flex;gap:14px;align-items:center">
+                <span class="sub" style="font-size:10px">{{ newsUpdated ? '更新于 ' + newsUpdated : '' }}</span>
+                <div class="refresh" :class="{spin: newsLoading}" @click="loadNews(true)">
+                  <span>↻</span><span>刷新</span>
+                </div>
+                <div class="refresh" :class="{spin: newsLoading}" @click="nextPage">
+                  <span>换一批</span>
+                </div>
+              </div>
+            </div>
+
+            <div v-if="newsLoading" class="hint">加载中…</div>
+            <div v-else-if="!news.length" class="hint">暂无资讯</div>
+
+            <div v-else class="feed">
+              <div class="feed-card" v-for="n in news" :key="n.url || n.title" @click="openNews(n)">
+                <div class="feed-thumb" v-if="n.image">
+                  <img :src="n.image" loading="lazy" referrerpolicy="no-referrer" />
+                </div>
+                <div class="feed-body">
+                  <div class="feed-title">{{ n.title }}</div>
+                  <div class="feed-intro" v-if="n.intro">{{ n.intro }}</div>
+                  <div class="feed-meta">
+                    <span>{{ n.media }}<span v-if="n.time"> · {{ n.time }}</span></span>
+                    <span class="star" v-if="isFav(n.url)">★</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <template v-else>
+            <div class="section-head">
+              <div class="section-label">我 的 收 藏</div>
+              <div class="refresh" v-if="favorites.length" @click="clearFav">清空</div>
+            </div>
+
+            <div v-if="!favorites.length" class="hint">还没有收藏 · 打开一条资讯点 ☆</div>
+
+            <div v-else class="feed">
+              <div class="feed-card" v-for="n in favorites" :key="n.url || n.title" @click="openNews(n)">
+                <div class="feed-thumb" v-if="n.image">
+                  <img :src="n.image" loading="lazy" referrerpolicy="no-referrer" />
+                </div>
+                <div class="feed-body">
+                  <div class="feed-title">{{ n.title }}</div>
+                  <div class="feed-intro" v-if="n.intro">{{ n.intro }}</div>
+                  <div class="feed-meta">
+                    <span>{{ n.media }}<span v-if="n.time"> · {{ n.time }}</span></span>
+                    <span class="star" @click.stop="toggleFav(n)">★</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <div class="note">资讯来自公开接口 · 仅供参考 · 不构成投资建议</div>
+        </div>
+
+        <div v-if="tab === 'market'">
+          <div style="display:flex;gap:10px;margin:26px 0 16px">
+            <code-input v-model="codeInput" placeholder="代码或名称 600000"></code-input>
+            <button class="mini solid" @click="query">查询</button>
+          </div>
+
+          <div class="chips">
+            <span v-for="q in hotCodes" :key="q.code" @click="queryCode(q.code)">{{ q.name }}</span>
+          </div>
+
+          <div v-if="detail" class="market-cols">
+            <div>
+              <div class="card" style="text-align:center;padding:8px 0 4px">
+                <div class="name" style="font-size:calc(17px * var(--fs))">{{ detail.name }}</div>
+                <div class="sub" style="letter-spacing:1px">{{ detail.code }}</div>
+                <div class="hero-num" style="font-size:calc(42px * var(--fs));margin-top:10px" :class="detail.change >= 0 ? 'up' : 'down'">{{ detail.price }}</div>
+                <div class="sub" :class="detail.change >= 0 ? 'up' : 'down'">{{ detail.change }}（{{ detail.changePercent }}%）</div>
+                <div style="display:flex;gap:10px;justify-content:center;margin-top:20px">
+                  <button class="mini buy" @click="quickTrade(detail.code, 'BUY', detail.price)">买入</button>
+                  <button class="mini sell" @click="quickTrade(detail.code, 'SELL', detail.price)">卖出</button>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="chart-title">报 价</div>
+                <div class="line"><span class="label">今开</span><span class="num">{{ detail.open }}</span></div>
+                <div class="line"><span class="label">昨收</span><span class="num">{{ detail.prevClose }}</span></div>
+                <div class="line"><span class="label">最高</span><span class="num">{{ detail.high }}</span></div>
+                <div class="line"><span class="label">最低</span><span class="num">{{ detail.low }}</span></div>
+                <div class="line"><span class="label">换手率</span><span class="num">{{ detail.turnover }}</span></div>
+                <div class="line"><span class="label">市盈率</span><span class="num">{{ detail.pe }}</span></div>
+                <div class="line"><span class="label">市净率</span><span class="num">{{ detail.pb }}</span></div>
+              </div>
+
+              <div class="card" v-if="detail.bids && detail.bids.length">
+                <div class="chart-title">五 档</div>
+                <div class="order">
+                  <div class="order-row" v-for="(a, i) in detail.asks.slice().reverse()" :key="'a' + i">
+                    <span class="sub">卖{{ 5 - i }}</span>
+                    <span class="num down">{{ a.price }}</span>
+                    <span class="sub">{{ a.volume }}</span>
+                  </div>
+                  <div class="order-row" v-for="(b, i) in detail.bids" :key="'b' + i">
+                    <span class="sub">买{{ i + 1 }}</span>
+                    <span class="num up">{{ b.price }}</span>
+                    <span class="sub">{{ b.volume }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="card">
+                <div class="chart-title">分 时</div>
+                <canvas ref="minuteChart" class="chart"></canvas>
+              </div>
+              <div class="card">
+                <div class="chart-title">日 K · 近 60 日</div>
+                <canvas ref="chart" class="chart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="detail">
+            <div class="section-head">
+              <div class="section-label">公 司 公 告</div>
+            </div>
+
+            <div v-if="annLoading" class="hint" style="padding:32px 0">加载中…</div>
+            <div v-else-if="!announcements.length" class="hint" style="padding:32px 0">暂无公告</div>
+            <div v-else class="card">
+              <div class="holding-row" v-for="a in announcements" :key="a.title" style="display:block" @click="openArticleByUrl(a)">
+                <div class="feed-title" style="font-size:calc(14px * var(--fs))">{{ a.title }}</div>
+                <div class="feed-meta" style="margin-top:8px">{{ a.date }}</div>
+              </div>
+            </div>
+          </div>
+
+          <div v-if="!detail" class="hint">输入代码 · 或点上方标签</div>
+        </div>
+
+        <div v-if="tab === 'holding'">
+          <div class="section-label">{{ trade.id ? '修 改 流 水' : '记 一 笔' }}</div>
+
+          <div class="card">
+            <div v-if="trade.id" class="edit-banner">
+              <span style="text-decoration:none">正在编辑第 {{ trade.id }} 条</span>
+              <span @click="cancelEdit">取消</span>
+            </div>
+
+            <div class="seg">
+              <button class="mini" :class="trade.type === 'BUY' ? 'buy' : 'ghost'" @click="trade.type = 'BUY'">买入</button>
+              <button class="mini" :class="trade.type === 'SELL' ? 'sell' : 'ghost'" @click="trade.type = 'SELL'">卖出</button>
+              <button class="mini" :class="trade.type === 'DIVIDEND' ? 'solid' : 'ghost'" @click="trade.type = 'DIVIDEND'">分红</button>
+              <button class="mini" :class="trade.type === 'SPLIT' ? 'solid' : 'ghost'" @click="trade.type = 'SPLIT'">送股</button>
+            </div>
+
+            <div class="field">
+              <label>股票</label>
+              <code-input v-model="trade.code" placeholder="名称 / 代码 / 拼音"></code-input>
+            </div>
+
+            <div class="field" v-if="trade.type === 'DIVIDEND'">
+              <label>每股派息</label>
+              <div class="field-line">
+                <input v-model="trade.price" type="number" />
+                <span class="unit">元 / 股</span>
+              </div>
+            </div>
+
+            <div class="field" v-if="trade.type === 'BUY' || trade.type === 'SELL'">
+              <label>成交价</label>
+              <div class="field-line">
+                <input v-model="trade.price" type="number" />
+                <span class="unit">元</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>{{ trade.type === 'DIVIDEND' ? '持股数量' : (trade.type === 'SPLIT' ? '新增股数' : '数量') }}</label>
+              <div class="field-line">
+                <input v-model="trade.shares" type="number" />
+                <span class="unit">股</span>
+              </div>
+              <div class="qty-chips">
+                <span @click="trade.shares = '100'">100</span>
+                <span @click="trade.shares = '500'">500</span>
+                <span @click="trade.shares = '1000'">1000</span>
+                <span @click="fillAllShares">全部持仓</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>费用</label>
+              <div class="field-line">
+                <input v-model="trade.fee" type="number" />
+                <span class="unit">元</span>
+              </div>
+            </div>
+
+            <button class="solid" style="width:100%" @click="submitTrade">
+              {{ trade.id ? '保存修改' : '记录' + typeName(trade.type) }}
+            </button>
+          </div>
+
+          <div class="section-label">持 仓</div>
+
+          <div v-if="!holdings.length" class="hint">还没有持仓</div>
+
+          <div class="card" v-if="holdings.length">
+            <div class="holdings-grid">
+              <div class="holding-row" v-for="h in holdings" :key="h.code" @click="openStock(h.code)">
+                <div class="holding-main">
+                  <div class="name">{{ h.name }}</div>
+                  <div class="sub">{{ h.shares }} 股 · 成本 {{ h.cost }}</div>
+                </div>
+                <div class="holding-right">
+                  <div class="price num">{{ h.price }}</div>
+                  <div class="pl num" :class="h.profit >= 0 ? 'up' : 'down'">
+                    {{ h.profit >= 0 ? '+' : '' }}{{ h.profit }}（{{ h.profitPercent }}%）
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" v-if="holdings.length">
+            <div class="chart-title">分 析</div>
+            <div class="line"><span class="label">持仓数量</span><span class="num">{{ holdings.length }}</span></div>
+            <div class="line"><span class="label">前三大占比</span><span class="num">{{ analysis.top3Pct.toFixed(1) }}%</span></div>
+            <div class="line"><span class="label">集中度</span><span>{{ analysis.level }}</span></div>
+
+            <div class="chart-title" style="margin:18px 0 6px">盈 亏 贡 献</div>
+            <div class="line" v-for="h in analysis.contributors" :key="h.code">
+              <span style="font-size:calc(13px * var(--fs))">{{ h.name }}</span>
+              <span class="num" :class="h.profit >= 0 ? 'up' : 'down'">{{ h.profit >= 0 ? '+' : '' }}{{ h.profit }}</span>
+            </div>
+          </div>
+
+          <div class="section-label">模 拟 计 算</div>
+
+          <div class="card">
+            <div class="field">
+              <label>股票代码</label>
+              <div class="field-line">
+                <input v-model="sim.code" />
+                <button class="mini" @click="simQuery">取价</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>持有数量</label>
+              <div class="field-line">
+                <input v-model="sim.shares" type="number" />
+                <span class="unit">股</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>持仓成本</label>
+              <div class="field-line">
+                <input v-model="sim.cost" type="number" />
+                <span class="unit">元</span>
+              </div>
+            </div>
+
+            <div class="line"><span class="label">现价</span><span class="num">{{ sim.price || '--' }}</span></div>
+            <div class="line"><span class="label">当前盈亏</span><span class="num">{{ simProfit }}</span></div>
+
+            <div class="line" style="margin-top:12px"><span class="label">涨跌 {{ sim.pct }}%</span><span class="num">{{ simTarget }}</span></div>
+            <input type="range" min="-20" max="20" step="1" v-model.number="sim.pct" />
+            <div class="line"><span class="label">情景盈亏</span><span class="num">{{ simScenarioProfit }}</span></div>
+
+            <div style="border-top:1px solid var(--line);margin-top:16px;padding-top:16px">
+              <div class="field">
+                <label>加仓数量</label>
+                <div class="field-line">
+                  <input v-model="sim.addShares" type="number" />
+                  <span class="unit">股</span>
+                </div>
+              </div>
+
+              <div class="field">
+                <label>加仓价格</label>
+                <div class="field-line">
+                  <input v-model="sim.addPrice" type="number" />
+                  <span class="unit">元</span>
+                </div>
+              </div>
+              <div class="line"><span class="label">加仓后成本</span><span class="num">{{ simNewCost }}</span></div>
+              <div class="line"><span class="label">回本价</span><span class="num">{{ simNewCost }}</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="tab === 'watch'">
+          <div class="section-label">添 加 自 选</div>
+
+          <div class="card">
+            <div class="field">
+              <label>股票</label>
+              <code-input v-model="watchForm.code" placeholder="名称 / 代码 / 拼音"></code-input>
+            </div>
+            <button class="solid" style="width:100%" @click="addWatch">添加</button>
+          </div>
+
+          <div class="section-label">自 选 列 表</div>
+
+          <div v-if="!watches.length" class="hint">还没有自选</div>
+
+          <div class="card" v-if="watches.length">
+            <div class="holdings-grid">
+              <div class="holding-row" v-for="w in watches" :key="w.code">
+                <div class="holding-main" @click="openStock(w.code)">
+                  <div class="name">{{ w.name }}</div>
+                  <div class="sub">{{ w.code }}</div>
+                </div>
+                <div class="holding-right">
+                  <div class="price num" :class="w.change >= 0 ? 'up' : 'down'" @click="openStock(w.code)">{{ w.price }}</div>
+                  <div class="pl num" :class="w.change >= 0 ? 'up' : 'down'">{{ w.change }}（{{ w.changePercent }}%）</div>
+                  <div style="margin-top:6px">
+                    <button class="tiny" @click.stop="delWatch(w)">移除</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div v-if="tab === 'records'">
+          <div class="section-label">本 月 统 计</div>
+
+          <div class="card">
+            <div class="line"><span class="label">月份</span><span class="num">{{ monthStats.month }}</span></div>
+            <div class="line"><span class="label">买入</span><span class="num">{{ monthStats.buy }} 笔 · {{ monthStats.buyAmt.toFixed(2) }}</span></div>
+            <div class="line"><span class="label">卖出</span><span class="num">{{ monthStats.sell }} 笔 · {{ monthStats.sellAmt.toFixed(2) }}</span></div>
+          </div>
+
+          <div class="section-label">盈 亏 日 历</div>
+
+          <div class="card">
+            <div class="cal-nav">
+              <span class="arrow" @click="shiftMonth(-1)">‹</span>
+              <span class="m">{{ calMonth }}</span>
+              <span class="arrow" @click="shiftMonth(1)">›</span>
+            </div>
+
+            <div class="cal">
+              <div class="cal-head" v-for="w in ['日','一','二','三','四','五','六']" :key="w">{{ w }}</div>
+              <div v-for="(c, i) in calCells" :key="i"
+                   class="cal-cell"
+                   :class="c && c.data ? (c.data.change > 0 ? 'up' : (c.data.change < 0 ? 'down' : '')) : ''"
+                   :style="!c ? 'background:transparent' : ''">
+                <span v-if="c">{{ c.day }}</span>
+                <span class="v" v-if="c && c.data && c.data.change">{{ c.data.change > 0 ? '+' : '' }}{{ c.data.change.toFixed(0) }}</span>
+              </div>
+            </div>
+
+            <div class="sub" style="margin-top:14px;text-align:center">
+              每天打开一次首页才会记录当天净值
+            </div>
+          </div>
+
+          <div class="section-label">交 易 流 水</div>
+
+          <div v-if="records.length" style="margin-bottom:16px">
+            <button class="mini" @click="exportCsv">导出 CSV</button>
+          </div>
+
+          <div v-if="!records.length" class="hint">还没有交易记录</div>
+
+          <div class="card" v-if="records.length">
+            <div class="holdings-grid">
+              <div class="holding-row" v-for="r in records" :key="r.id">
+                <div class="holding-main" @click="openStock(r.code)">
+                  <div class="name">
+                    <span :class="r.type === 'BUY' ? 'up' : (r.type === 'SELL' ? 'down' : '')" style="font-size:12px;margin-right:6px">{{ typeLabel(r.type) }}</span>
+                    {{ r.name }}
+                  </div>
+                  <div class="sub">{{ r.tradeDate }} · {{ r.price }} × {{ r.shares }}</div>
+                </div>
+                <div class="holding-right">
+                  <div class="price num">{{ (r.price * r.shares).toFixed(2) }}</div>
+                  <div class="sub" style="margin-top:6px;display:flex;gap:6px;justify-content:flex-end">
+                    <button class="tiny" @click.stop="editTrade(r)">编辑</button>
+                    <button class="tiny" @click.stop="delTrade(r)">删除</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="note">行情来自公开接口 · 仅供参考<br>不构成任何投资建议</div>
+      </template>
+    </main>
+
+    <nav class="tabbar" v-if="!newsDetail">
+      <div :class="{active: tab==='home'}" @click="go('home')">首页</div>
+      <div :class="{active: tab==='market'}" @click="go('market')">行情</div>
+      <div :class="{active: tab==='holding'}" @click="go('holding')">持仓</div>
+      <div :class="{active: tab==='watch'}" @click="go('watch')">自选</div>
+      <div :class="{active: tab==='records'}" @click="go('records')">流水</div>
+      <div :class="{active: tab==='news'}" @click="go('news')">资讯</div>
+    </nav>
+
+    <div v-if="settingsOpen">
+      <div class="mask" @click="settingsOpen = false"></div>
+      <div class="drawer">
+        <div class="drawer-title serif">设 置</div>
+
+        <div class="drawer-group">
+          <div class="drawer-label">主 题</div>
+          <div class="theme-list">
+            <div
+              v-for="(t, key) in THEMES" :key="key"
+              class="theme-dot"
+              :style="{ background: t.bg, borderColor: settings.theme === key ? t.gold : t.line }"
+              :title="t.name"
+              @click="setTheme(key)"
+            ></div>
+          </div>
+        </div>
+
+        <div class="drawer-group">
+          <div class="drawer-label">字 号</div>
+          <div class="fs-list">
+            <button :class="settings.fs === 0.9 ? 'solid' : 'ghost'" @click="setFs(0.9)">小</button>
+            <button :class="settings.fs === 1 ? 'solid' : 'ghost'" @click="setFs(1)">中</button>
+            <button :class="settings.fs === 1.15 ? 'solid' : 'ghost'" @click="setFs(1.15)">大</button>
+          </div>
+        </div>
+
+        <div class="drawer-group">
+          <div class="drawer-label">背 景 图</div>
+          <div class="drawer-row">
+            <label class="file-btn">
+              上传图片
+              <input type="file" accept="image/*" style="display:none" @change="onUpload" />
+            </label>
+            <button class="mini ghost" @click="clearBg" v-if="settings.bgImage">清除</button>
+          </div>
+          <div class="sub" style="margin-top:12px">图片压缩后存在本机浏览器，不上传服务器。</div>
+        </div>
+
+        <button class="solid drawer-close" @click="settingsOpen = false">完 成</button>
+      </div>
+    </div>
+  </div>
+  <div v-if="toast" class="toast" :class="{err: toastErr}">{{ toast }}</div>
+
+  <div v-if="confirmState" class="mask" @click="doConfirm(false)"></div>
+  <div v-if="confirmState" class="confirm">
+    <div class="confirm-text">{{ confirmState.text }}</div>
+    <div class="confirm-btns">
+      <button class="ghost" @click="doConfirm(false)">取消</button>
+      <button class="solid" @click="doConfirm(true)">确定</button>
+    </div>
+  </div>
+</div>
+
+<script src="vue.global.prod.js"></script>
+<script>
+const { createApp, ref, computed, onMounted, nextTick, watch } = Vue
+
+const THEMES = {
+  paper:   { name: '宣纸', bg: '#f7f5f0', paper: '#fffdf8', ink: '#2b2b2b', muted: '#8b8578', line: '#e9e3d6', gold: '#b08d57', veil: 'rgba(247,245,240,.9)'  },
+  ink:     { name: '墨夜', bg: '#1c1b19', paper: '#24231f', ink: '#eae5da', muted: '#8d887c', line: '#37342d', gold: '#c9a227', veil: 'rgba(28,27,25,.9)'    },
+  celadon: { name: '青瓷', bg: '#eef2ee', paper: '#f9fbf7', ink: '#26332c', muted: '#7d8b81', line: '#dbe4db', gold: '#6f8f74', veil: 'rgba(238,242,238,.9)' },
+  dusk:    { name: '暮山', bg: '#f4eeea', paper: '#fdf9f5', ink: '#332a26', muted: '#8f7f76', line: '#e7dcd3', gold: '#a9764f', veil: 'rgba(244,238,234,.9)' }
+}
+
+const CodeInput = {
+  props: ['modelValue', 'placeholder'],
+  emits: ['update:modelValue'],
+  template: `
+    <div class="code-wrap">
+      <input :value="modelValue" @input="onInput" :placeholder="placeholder" />
+      <div class="suggest" v-if="list.length">
+        <div v-for="s in list" :key="s.code" @mousedown.prevent="pick(s)">
+          <span>{{ s.name }}</span><span class="c">{{ s.code }}</span>
+        </div>
+      </div>
+    </div>
+  `,
+  setup(props, { emit }) {
+    const list = ref([])
+    let timer = null
+
+    function onInput(e) {
+      const v = e.target.value
+      emit('update:modelValue', v)
+      clearTimeout(timer)
+      if (!v || !v.trim()) { list.value = []; return }
+      timer = setTimeout(async () => {
+        try {
+          const saved = localStorage.getItem('book_user')
+          const token = saved ? (JSON.parse(saved).token || '') : ''
+          const res = await fetch('/api/search?q=' + encodeURIComponent(v.trim()), {
+            headers: { 'X-Token': token }
+          })
+          const data = await res.json()
+          list.value = Array.isArray(data) ? data : []
+        } catch (err) { list.value = [] }
+      }, 250)
+    }
+
+    function pick(s) {
+      emit('update:modelValue', s.code)
+      list.value = []
+    }
+
+    return { list, onInput, pick }
+  }
+}
+
+const app = createApp({
+  setup() {
+    const user = ref(null)
+    const mode = ref('login')
+    const authForm = ref({ username: '', password: '', password2: '' })
+
+    const settingsOpen = ref(false)
+    const settings = ref({ theme: 'paper', fs: 1, bgImage: '' })
+
+    const toast = ref('')
+    const toastErr = ref(false)
+    let toastTimer = null
+    const confirmState = ref(null)
+
+    const tab = ref('home')
+    const indices = ref([])
+    const holdings = ref([])
+    const watches = ref([])
+    const records = ref([])
+    const news = ref([])
+    const newsLoading = ref(false)
+    const newsUpdated = ref('')
+    const newsPage = ref(1)
+    const newsView = ref('latest')
+    const favorites = ref([])
+    const newsDetail = ref(null)
+    const articleLoading = ref(false)
+    const announcements = ref([])
+    const annLoading = ref(false)
+
+    const navHistory = ref([])
+    const navChart = ref(null)
+    const calMonth = ref('')
+
+    const detail = ref(null)
+    const kline = ref([])
+    const minute = ref([])
+    const chart = ref(null)
+    const minuteChart = ref(null)
+    const codeInput = ref('')
+    const watchForm = ref({ code: '' })
+    const trade = ref({ id: null, type: 'BUY', code: '', price: '', shares: '', fee: '0' })
+    const sim = ref({ code: '', shares: '', cost: '', price: '', pct: 0, addShares: '', addPrice: '' })
+
+    const hotCodes = [
+      { name: '上证', code: 'sh000001' },
+      { name: '深证', code: 'sz399001' },
+      { name: '创业板', code: 'sz399006' },
+      { name: '沪深300', code: 'sh000300' },
+      { name: '茅台', code: 'sh600519' },
+      { name: '平安', code: 'sz000001' },
+      { name: '宁德', code: 'sz300750' },
+      { name: '比亚迪', code: 'sz002594' }
+    ]
+
+    function normalizeCode(input) {
+      let c = (input || '').trim().toLowerCase()
+      if (!c) return ''
+      if (/^(sh|sz|bj)/.test(c)) return c
+      if (/^6/.test(c)) return 'sh' + c
+      if (/^[03]/.test(c)) return 'sz' + c
+      if (/^[48]/.test(c)) return 'bj' + c
+      return c
+    }
+
+    function typeLabel(t) {
+      return { BUY: '买', SELL: '卖', DIVIDEND: '息', SPLIT: '送' }[t] || t
+    }
+
+    function typeName(t) {
+      return { BUY: '买入', SELL: '卖出', DIVIDEND: '分红', SPLIT: '送股' }[t] || t
+    }
+
+    function showToast(msg) {
+      const s = String(msg || '')
+      toastErr.value = /失败|错误|无效|要填|不一致|没有|已存在|已加过|请先登录/.test(s)
+      toast.value = s
+      clearTimeout(toastTimer)
+      toastTimer = setTimeout(() => { toast.value = '' }, 2200)
+    }
+
+    function askConfirm(text) {
+      return new Promise(resolve => {
+        confirmState.value = { text, resolve }
+      })
+    }
+
+    function doConfirm(v) {
+      const s = confirmState.value
+      confirmState.value = null
+      if (s) s.resolve(v)
+    }
+
+    function applySettings() {
+      const t = THEMES[settings.value.theme] || THEMES.paper
+      const r = document.documentElement.style
+      r.setProperty('--bg', t.bg)
+      r.setProperty('--paper', t.paper)
+      r.setProperty('--ink', t.ink)
+      r.setProperty('--muted', t.muted)
+      r.setProperty('--line', t.line)
+      r.setProperty('--gold', t.gold)
+      r.setProperty('--veil', t.veil)
+      r.setProperty('--fs', String(settings.value.fs))
+      r.setProperty('--bg-image', settings.value.bgImage ? `url(${settings.value.bgImage})` : 'none')
+      localStorage.setItem('book_settings', JSON.stringify(settings.value))
+    }
+
+    function setTheme(k) { settings.value.theme = k; applySettings(); nextTick(drawAll) }
+    function setFs(v) { settings.value.fs = v; applySettings(); nextTick(drawAll) }
+    function clearBg() { settings.value.bgImage = ''; applySettings() }
+    function drawAll() {
+      if (detail.value) { drawChart(); drawMinute() }
+      drawNavChart()
+    }
+
+    function onUpload(e) {
+      const file = e.target.files && e.target.files[0]
+      if (!file) return
+      const reader = new FileReader()
+      reader.onload = () => {
+        const img = new Image()
+        img.onload = () => {
+          const maxW = 1600
+          const scale = Math.min(1, maxW / Math.max(img.width, img.height))
+          const canvas = document.createElement('canvas')
+          canvas.width = Math.round(img.width * scale)
+          canvas.height = Math.round(img.height * scale)
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+          settings.value.bgImage = canvas.toDataURL('image/jpeg', 0.72)
+          applySettings()
+        }
+        img.src = reader.result
+      }
+      reader.readAsDataURL(file)
+      e.target.value = ''
+    }
+
+    function saveFav() {
+      try { localStorage.setItem('book_fav', JSON.stringify(favorites.value)) } catch (e) {}
+    }
+
+    function isFav(url) {
+      if (!url) return false
+      return favorites.value.some(f => f.url === url)
+    }
+
+    function toggleFav(n) {
+      if (!n || !n.url) return
+      const i = favorites.value.findIndex(f => f.url === n.url)
+      if (i >= 0) {
+        favorites.value.splice(i, 1)
+      } else {
+        favorites.value.unshift({
+          title: n.title, url: n.url, intro: n.intro || '',
+          media: n.media || '', time: n.time || '',
+          image: n.image || '', savedAt: Date.now()
+        })
+      }
+      saveFav()
+    }
+
+    async function clearFav() {
+      if (!(await askConfirm('清空所有收藏？'))) return
+      favorites.value = []
+      saveFav()
+    }
+
+    const totals = computed(() => {
+      let mv = 0, cv = 0, pf = 0, tp = 0
+      holdings.value.forEach(h => {
+        mv += h.marketValue
+        cv += h.costValue
+        pf += h.profit
+        tp += (h.price - h.prevClose) * h.shares
+      })
+      return { mv, cv, pf, tp, pct: cv ? pf / cv * 100 : 0 }
+    })
+
+    const analysis = computed(() => {
+      const list = holdings.value
+      const totalMv = list.reduce((s, h) => s + h.marketValue, 0)
+      const sorted = list.slice().sort((a, b) => b.marketValue - a.marketValue)
+      const top3 = sorted.slice(0, 3).reduce((s, h) => s + h.marketValue, 0)
+      const top3Pct = totalMv ? (top3 / totalMv * 100) : 0
+      let level = '--'
+      if (top3Pct >= 90) level = '很集中'
+      else if (top3Pct >= 70) level = '偏集中'
+      else if (top3Pct > 0) level = '较分散'
+      const contributors = list.slice().sort((a, b) => b.profit - a.profit)
+      return { top3Pct, level, contributors }
+    })
+
+    const movers = computed(() => {
+      const all = []
+      holdings.value.forEach(h => {
+        const pct = h.prevClose ? ((h.price - h.prevClose) / h.prevClose * 100) : 0
+        all.push({ name: h.name, code: h.code, pct })
+      })
+      watches.value.forEach(w => {
+        all.push({ name: w.name, code: w.code, pct: Number(w.changePercent) || 0 })
+      })
+      if (!all.length) return { top: [], bottom: [] }
+      const sorted = all.slice().sort((a, b) => b.pct - a.pct)
+      const top = sorted.slice(0, Math.min(3, sorted.length))
+      const bottom = sorted.length > 3 ? sorted.slice(-3).reverse() : []
+      return { top, bottom }
+    })
+
+    const monthStats = computed(() => {
+      const d = new Date()
+      const prefix = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')
+      let buy = 0, sell = 0, buyAmt = 0, sellAmt = 0
+      records.value.forEach(r => {
+        const dt = r.tradeDate ? String(r.tradeDate) : ''
+        if (!dt.startsWith(prefix)) return
+        const amt = r.price * r.shares
+        if (r.type === 'BUY') { buy++; buyAmt += amt }
+        else if (r.type === 'SELL') { sell++; sellAmt += amt }
+      })
+      return { month: prefix, buy, sell, buyAmt, sellAmt }
+    })
+
+    const calCells = computed(() => {
+      if (!calMonth.value) return []
+      const parts = calMonth.value.split('-')
+      const y = Number(parts[0])
+      const m = Number(parts[1])
+      const daysInMonth = new Date(y, m, 0).getDate()
+      const startWeek = new Date(y, m - 1, 1).getDay()
+
+      const map = {}
+      navHistory.value.forEach(d => { map[d.date] = d })
+
+      const cells = []
+      for (let i = 0; i < startWeek; i++) cells.push(null)
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0')
+        cells.push({ day: d, data: map[key] || null })
+      }
+      return cells
+    })
+
+    function shiftMonth(delta) {
+      const parts = calMonth.value.split('-')
+      let y = Number(parts[0])
+      let m = Number(parts[1]) + delta
+      if (m < 1) { m = 12; y -= 1 }
+      if (m > 12) { m = 1; y += 1 }
+      calMonth.value = y + '-' + String(m).padStart(2, '0')
+    }
+
+    const simProfit = computed(() => {
+      const p = Number(sim.value.price) || 0
+      const q = Number(sim.value.shares) || 0
+      const c = Number(sim.value.cost) || 0
+      return ((p - c) * q).toFixed(2)
+    })
+    const simTarget = computed(() => {
+      const p = Number(sim.value.price) || 0
+      return (p * (1 + sim.value.pct / 100)).toFixed(2)
+    })
+    const simScenarioProfit = computed(() => {
+      const t = Number(simTarget.value)
+      const q = Number(sim.value.shares) || 0
+      const c = Number(sim.value.cost) || 0
+      return ((t - c) * q).toFixed(2)
+    })
+    const simNewCost = computed(() => {
+      const q = Number(sim.value.shares) || 0
+      const c = Number(sim.value.cost) || 0
+      const aq = Number(sim.value.addShares) || 0
+      const ap = Number(sim.value.addPrice) || 0
+      const total = q + aq
+      if (!total) return '--'
+      return ((c * q + ap * aq) / total).toFixed(3)
+    })
+
+    async function api(path, opts) {
+      const o = Object.assign({}, opts)
+      o.headers = Object.assign({}, o.headers || {}, {
+        'X-Token': (user.value && user.value.token) || ''
+      })
+      const res = await fetch(path, o)
+      if (res.status === 401) {
+        user.value = null
+        localStorage.removeItem('book_user')
+        return null
+      }
+      return res.json()
+    }
+
+    async function loadIndices() { const r = await api('/api/indices'); indices.value = Array.isArray(r) ? r : [] }
+    async function loadHoldings() { const r = await api('/api/holdings'); holdings.value = Array.isArray(r) ? r : [] }
+    async function loadWatches() { const r = await api('/api/watches'); watches.value = Array.isArray(r) ? r : [] }
+    async function loadRecords() { const r = await api('/api/trades'); records.value = Array.isArray(r) ? r : [] }
+
+    async function loadNav() {
+      await api('/api/nav/snapshot', { method: 'POST' })
+      const r = await api('/api/nav/history')
+      navHistory.value = Array.isArray(r) ? r : []
+      await nextTick()
+      drawNavChart()
+    }
+
+    async function loadNews(reset) {
+      if (newsLoading.value) return
+      if (reset) newsPage.value = 1
+      newsLoading.value = true
+      try {
+        const list = await api('/api/news?num=15&page=' + newsPage.value)
+        news.value = Array.isArray(list) ? list.filter(n => n && n.title && !n.error) : []
+        const d = new Date()
+        newsUpdated.value =
+          String(d.getHours()).padStart(2, '0') + ':' +
+          String(d.getMinutes()).padStart(2, '0') + ':' +
+          String(d.getSeconds()).padStart(2, '0')
+      } catch (e) { news.value = [] }
+      finally { newsLoading.value = false }
+    }
+
+    async function nextPage() {
+      newsPage.value += 1
+      await loadNews(false)
+    }
+
+    function showLatest() {
+      newsView.value = 'latest'
+      loadNews(true)
+    }
+
+    async function loadAnnouncements(code) {
+      annLoading.value = true
+      announcements.value = []
+      try {
+        const list = await api('/api/announcements?code=' + code)
+        announcements.value = Array.isArray(list) ? list.filter(a => a && a.title && !a.error) : []
+      } catch (e) { announcements.value = [] }
+      finally { annLoading.value = false }
+    }
+
+    function loadAll() {
+      loadIndices(); loadHoldings(); loadWatches(); loadRecords()
+      loadNav(); loadNews(true)
+    }
+
+    function go(name) {
+      newsDetail.value = null
+      tab.value = name
+      if (name === 'home') { loadIndices(); loadHoldings(); loadWatches(); loadNav() }
+      else if (name === 'holding') { loadHoldings() }
+      else if (name === 'watch') { loadWatches() }
+      else if (name === 'records') { loadRecords() }
+      else if (name === 'news') { loadNews(true) }
+    }
+
+    async function openNews(n) {
+      newsDetail.value = {
+        title: n.title,
+        time: n.time || '',
+        media: n.media || '财经快讯',
+        intro: n.intro || '',
+        image: n.image || '',
+        url: n.url || '',
+        paragraphs: []
+      }
+      articleLoading.value = true
+      window.scrollTo(0, 0)
+      try {
+        if (n.url) {
+          const a = await api('/api/article?url=' + encodeURIComponent(n.url))
+          if (a && a.ok && Array.isArray(a.paragraphs)) {
+            newsDetail.value.paragraphs = a.paragraphs
+          }
+        }
+      } catch (e) {}
+      articleLoading.value = false
+    }
+
+    async function openArticleByUrl(a) {
+      await openNews({ title: a.title, time: a.date, media: '公司公告', intro: '', url: a.url })
+    }
+
+    function closeNews() {
+      newsDetail.value = null
+      window.scrollTo(0, 0)
+    }
+
+    async function openStock(code) {
+      newsDetail.value = null
+      tab.value = 'market'
+      codeInput.value = code
+      await nextTick()
+      await query()
+    }
+
+    function editTrade(r) {
+      trade.value = {
+        id: r.id,
+        type: r.type,
+        code: r.code,
+        price: String(r.price),
+        shares: String(r.shares),
+        fee: String(r.fee || 0)
+      }
+      tab.value = 'holding'
+      window.scrollTo(0, 0)
+    }
+
+    function cancelEdit() {
+      trade.value = { id: null, type: 'BUY', code: '', price: '', shares: '', fee: '0' }
+    }
+
+    function quickTrade(code, type, price) {
+      trade.value = {
+        id: null, type: type, code: code,
+        price: price ? String(price) : '',
+        shares: '', fee: '0'
+      }
+      tab.value = 'holding'
+      window.scrollTo(0, 0)
+      showToast('已带入 ' + code + '，填数量即可')
+    }
+
+    async function delWatch(w) {
+      if (!(await askConfirm('从自选里移除 ' + w.name + '？'))) return
+      const r = await api('/api/watches/' + w.id, { method: 'DELETE' })
+      if (!r || !r.ok) { showToast((r && r.error) || '失败'); return }
+      await loadWatches()
+    }
+
+    async function delTrade(r) {
+      if (!(await askConfirm('删除这条流水？删除后持仓会重新计算。'))) return
+      const res = await api('/api/trades/' + r.id, { method: 'DELETE' })
+      if (!res || !res.ok) { showToast((res && res.error) || '失败'); return }
+      await loadRecords()
+      await loadHoldings()
+    }
+
+    function toggleMode() {
+      mode.value = mode.value === 'login' ? 'register' : 'login'
+      authForm.value = { username: authForm.value.username, password: '', password2: '' }
+    }
+
+    async function submitAuth() {
+      const f = authForm.value
+      if (!f.username || !f.password) { showToast('用户名和密码都要填'); return }
+
+      if (mode.value === 'register') {
+        if (f.password !== f.password2) { showToast('两次密码不一致'); return }
+        const r = await api('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: f.username, password: f.password })
+        })
+        if (!r || !r.ok) { showToast((r && r.error) || '注册失败'); return }
+        showToast('注册成功，请登录')
+        mode.value = 'login'
+        authForm.value = { username: f.username, password: '', password2: '' }
+        return
+      }
+
+      const r = await api('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: f.username, password: f.password })
+      })
+      if (!r || !r.ok) { showToast((r && r.error) || '登录失败'); return }
+
+      user.value = { username: r.username, token: r.token }
+      localStorage.setItem('book_user', JSON.stringify(user.value))
+      authForm.value = { username: '', password: '', password2: '' }
+
+      const d = new Date()
+      calMonth.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')
+
+      loadAll()
+    }
+
+    async function logout() {
+      if (!(await askConfirm('退出登录？'))) return
+      user.value = null
+      localStorage.removeItem('book_user')
+    }
+
+    async function queryCode(code) {
+      codeInput.value = code
+      await query()
+    }
+
+    async function query() {
+      const code = normalizeCode(codeInput.value)
+      if (!code) return
+      codeInput.value = code
+      const d = await api('/api/detail?code=' + code)
+      if (!d) { showToast('代码无效'); return }
+      detail.value = d
+      loadAnnouncements(code)
+
+      const [k, m] = await Promise.all([
+        api('/api/kline?code=' + code + '&days=60'),
+        api('/api/minute?code=' + code)
+      ])
+      kline.value = k || []
+      minute.value = m || []
+
+      await nextTick()
+      drawChart()
+      drawMinute()
+    }
+
+    function cssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+    }
+
+    function drawNavChart() {
+      const el = navChart.value
+      if (!el) return
+
+      const dpr = window.devicePixelRatio || 1
+      const w = el.clientWidth
+      const h = el.clientHeight
+      el.width = w * dpr
+      el.height = h * dpr
+
+      const ctx = el.getContext('2d')
+      ctx.scale(dpr, dpr)
+      ctx.clearRect(0, 0, w, h)
+
+      const rows = navHistory.value
+      if (!rows || rows.length < 2) return
+
+      const vals = rows.map(r => Number(r.profit))
+      const max = Math.max.apply(null, vals)
+      const min = Math.min.apply(null, vals)
+      const range = (max - min) || 1
+
+      const padTop = 12, padBottom = 12
+      const chartH = h - padTop - padBottom
+      const step = w / (vals.length - 1)
+      function y(v) { return padTop + (max - v) / range * chartH }
+
+      ctx.strokeStyle = cssVar('--line') || '#efe9dc'
+      ctx.lineWidth = 1
+      for (let i = 0; i <= 3; i++) {
+        const yy = padTop + chartH * i / 3
+        ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(w, yy); ctx.stroke()
+      }
+
+      if (min < 0 && max > 0) {
+        ctx.strokeStyle = cssVar('--muted') || '#d8d2c4'
+        ctx.setLineDash([4, 4])
+        ctx.beginPath(); ctx.moveTo(0, y(0)); ctx.lineTo(w, y(0)); ctx.stroke()
+        ctx.setLineDash([])
+      }
+
+      ctx.beginPath()
+      vals.forEach((v, i) => {
+        const x = i * step
+        const yy = y(v)
+        if (i === 0) ctx.moveTo(x, yy)
+        else ctx.lineTo(x, yy)
+      })
+      ctx.lineTo(w, h - padBottom)
+      ctx.lineTo(0, h - padBottom)
+      ctx.closePath()
+
+      const grad = ctx.createLinearGradient(0, padTop, 0, h - padBottom)
+      const last = vals[vals.length - 1]
+      const color = last >= 0 ? '181,68,60' : '74,124,89'
+      grad.addColorStop(0, 'rgba(' + color + ',.22)')
+      grad.addColorStop(1, 'rgba(' + color + ',0)')
+      ctx.fillStyle = grad
+      ctx.fill()
+
+      ctx.beginPath()
+      vals.forEach((v, i) => {
+        const x = i * step
+        const yy = y(v)
+        if (i === 0) ctx.moveTo(x, yy)
+        else ctx.lineTo(x, yy)
+      })
+      ctx.strokeStyle = last >= 0 ? (cssVar('--up') || '#b5443c') : (cssVar('--down') || '#4a7c59')
+      ctx.lineWidth = 1.8
+      ctx.stroke()
+
+      ctx.fillStyle = cssVar('--muted') || '#b3ad9f'
+      ctx.font = '10px sans-serif'
+      ctx.fillText(max.toFixed(0), 4, 11)
+      ctx.fillText(min.toFixed(0), 4, h - 3)
+    }
+
+    function drawChart() {
+      const el = chart.value
+      if (!el) return
+      const rows = kline.value
+      if (!rows || !rows.length) return
+
+      const dpr = window.devicePixelRatio || 1
+      const w = el.clientWidth
+      const h = el.clientHeight
+      el.width = w * dpr
+      el.height = h * dpr
+
+      const ctx = el.getContext('2d')
+      ctx.scale(dpr, dpr)
+      ctx.clearRect(0, 0, w, h)
+
+      const n = rows.length
+      const max = Math.max.apply(null, rows.map(r => Number(r[3])))
+      const min = Math.min.apply(null, rows.map(r => Number(r[4])))
+      const range = (max - min) || 1
+
+      const padTop = 10, padBottom = 10
+      const chartH = h - padTop - padBottom
+      const step = w / n
+      const bodyW = Math.max(1, step * 0.6)
+      function y(v) { return padTop + (max - v) / range * chartH }
+
+      ctx.strokeStyle = cssVar('--line') || '#efe9dc'
+      ctx.lineWidth = 1
+      for (let i = 0; i <= 3; i++) {
+        const yy = padTop + chartH * i / 3
+        ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(w, yy); ctx.stroke()
+      }
+
+      rows.forEach(function (r, i) {
+        const open = Number(r[1])
+        const close = Number(r[2])
+        const high = Number(r[3])
+        const low = Number(r[4])
+        const cx = step * i + step / 2
+        const color = close >= open ? (cssVar('--up') || '#b5443c') : (cssVar('--down') || '#4a7c59')
+
+        ctx.strokeStyle = color
+        ctx.fillStyle = color
+
+        ctx.beginPath()
+        ctx.moveTo(cx, y(high))
+        ctx.lineTo(cx, y(low))
+        ctx.stroke()
+
+        const yo = y(open)
+        const yc = y(close)
+        const top = Math.min(yo, yc)
+        const hh = Math.max(1, Math.abs(yc - yo))
+        ctx.fillRect(cx - bodyW / 2, top, bodyW, hh)
+      })
+
+      const ma = []
+      for (let i = 0; i < n; i++) {
+        if (i < 4) { ma.push(null); continue }
+        let s = 0
+        for (let j = i - 4; j <= i; j++) s += Number(rows[j][2])
+        ma.push(s / 5)
+      }
+
+      ctx.strokeStyle = cssVar('--gold') || '#b08d57'
+      ctx.lineWidth = 1.5
+      ctx.beginPath()
+      let started = false
+      ma.forEach(function (v, i) {
+        if (v == null) return
+        const cx = step * i + step / 2
+        const yy = y(v)
+        if (!started) { ctx.moveTo(cx, yy); started = true }
+        else ctx.lineTo(cx, yy)
+      })
+      ctx.stroke()
+
+      ctx.fillStyle = cssVar('--muted') || '#b3ad9f'
+      ctx.font = '10px sans-serif'
+      ctx.fillText(max.toFixed(2), 4, 12)
+      ctx.fillText(min.toFixed(2), 4, h - 4)
+    }
+
+    function drawMinute() {
+      const el = minuteChart.value
+      if (!el) return
+      const rows = minute.value
+      if (!rows || rows.length < 2) return
+
+      const dpr = window.devicePixelRatio || 1
+      const w = el.clientWidth
+      const h = el.clientHeight
+      el.width = w * dpr
+      el.height = h * dpr
+
+      const ctx = el.getContext('2d')
+      ctx.scale(dpr, dpr)
+      ctx.clearRect(0, 0, w, h)
+
+      const prices = rows.map(r => Number(r[1]))
+      const prev = Number(detail.value.prevClose) || prices[0]
+
+      let max = Math.max.apply(null, prices.concat([prev]))
+      let min = Math.min.apply(null, prices.concat([prev]))
+      const pad = ((max - min) || prev * 0.01) * 0.1
+      max += pad
+      min -= pad
+      const range = (max - min) || 1
+
+      const padTop = 10, padBottom = 10
+      const chartH = h - padTop - padBottom
+      const step = w / (prices.length - 1)
+      function y(v) { return padTop + (max - v) / range * chartH }
+
+      ctx.strokeStyle = cssVar('--line') || '#efe9dc'
+      ctx.lineWidth = 1
+      for (let i = 0; i <= 3; i++) {
+        const yy = padTop + chartH * i / 3
+        ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(w, yy); ctx.stroke()
+      }
+
+      ctx.strokeStyle = cssVar('--muted') || '#d8d2c4'
+      ctx.globalAlpha = .5
+      ctx.setLineDash([4, 4])
+      ctx.beginPath(); ctx.moveTo(0, y(prev)); ctx.lineTo(w, y(prev)); ctx.stroke()
+      ctx.setLineDash([])
+      ctx.globalAlpha = 1
+
+      ctx.strokeStyle = cssVar('--up') || '#b5443c'
+      ctx.lineWidth = 1.5
+      ctx.beginPath()
+      prices.forEach((p, i) => {
+        const x = i * step
+        const yy = y(p)
+        if (i === 0) ctx.moveTo(x, yy)
+        else ctx.lineTo(x, yy)
+      })
+      ctx.stroke()
+
+      ctx.fillStyle = cssVar('--muted') || '#b3ad9f'
+      ctx.font = '10px sans-serif'
+      ctx.fillText(max.toFixed(2), 4, 12)
+      ctx.fillText(min.toFixed(2), 4, h - 4)
+    }
+
+    async function simQuery() {
+      const code = normalizeCode(sim.value.code)
+      if (!code) return
+      sim.value.code = code
+      const d = await api('/api/detail?code=' + code)
+      if (!d) { showToast('代码无效'); return }
+      sim.value.price = d.price
+    }
+
+    async function submitTrade() {
+      const t = trade.value
+      if (!t.code) { showToast('代码要填'); return }
+      if (t.type !== 'SPLIT' && !t.price) { showToast('价格要填'); return }
+      if (!t.shares) { showToast('数量要填'); return }
+
+      const body = JSON.stringify({
+        id: t.id,
+        code: normalizeCode(t.code),
+        type: t.type,
+        price: Number(t.price || 0),
+        shares: Number(t.shares),
+        fee: Number(t.fee || 0)
+      })
+
+      const r = t.id
+        ? await api('/api/trades', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body })
+        : await api('/api/trades', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body })
+
+      if (!r || !r.ok) { showToast((r && r.error) || '失败'); return }
+
+      trade.value = { id: null, type: t.type, code: '', price: '', shares: '', fee: '0' }
+      await loadHoldings()
+      await loadRecords()
+      await loadNav()
+      showToast(t.id ? '已保存' : (typeName(t.type) + '已记录'))
+    }
+
+    async function addWatch() {
+      if (!watchForm.value.code) return
+      const r = await api('/api/watches', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: normalizeCode(watchForm.value.code) })
+      })
+      if (!r || !r.ok) { showToast((r && r.error) || '失败'); return }
+      watchForm.value.code = ''
+      await loadWatches()
+    }
+
+    function exportCsv() {
+      const rows = [['日期', '代码', '名称', '方向', '价格', '数量', '费用']]
+      records.value.forEach(r => {
+        rows.push([r.tradeDate || '', r.code, r.name, typeName(r.type), r.price, r.shares, r.fee])
+      })
+      const csv = rows.map(r => r.join(',')).join('\n')
+      const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' })
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = 'trades.csv'
+      a.click()
+    }
+
+    function fillAllShares() {
+      const c = normalizeCode(trade.value.code)
+      const h = holdings.value.find(x => x.code === c)
+      if (!h) { showToast('没有这只股票的持仓'); return }
+      trade.value.shares = String(h.shares)
+    }
+
+    watch(() => trade.value.code, async (val) => {
+      const c = normalizeCode(val)
+      if (!/^(sh|sz|bj)\d{6}$/.test(c)) return
+      if (trade.value.price) return
+      const d = await api('/api/detail?code=' + c)
+      if (d && d.price) trade.value.price = d.price
+    })
+
+    onMounted(() => {
+      const s = localStorage.getItem('book_settings')
+      if (s) { try { settings.value = Object.assign(settings.value, JSON.parse(s)) } catch (e) {} }
+      applySettings()
+
+      const fv = localStorage.getItem('book_fav')
+      if (fv) { try { favorites.value = JSON.parse(fv) || [] } catch (e) { favorites.value = [] } }
+
+      const d = new Date()
+      calMonth.value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')
+
+      const saved = localStorage.getItem('book_user')
+      if (saved) {
+        try {
+          user.value = JSON.parse(saved)
+          loadAll()
+        } catch (e) {
+          localStorage.removeItem('book_user')
+        }
+      }
+    })
+
+    return {
+      user, mode, authForm, submitAuth, toggleMode, logout,
+      settingsOpen, settings, THEMES, setTheme, setFs, onUpload, clearBg, toast, toastErr, confirmState, doConfirm,
+      tab, indices, holdings, watches, records,
+      news, newsLoading, newsUpdated, newsView, favorites, newsDetail, articleLoading,
+      announcements, annLoading, isFav, toggleFav, clearFav, showLatest,
+      navHistory, navChart, calMonth, calCells, shiftMonth,
+      detail, kline, minute, chart, minuteChart,
+      codeInput, watchForm, trade, sim, hotCodes,
+      totals, analysis, movers, monthStats, simProfit, simTarget, simScenarioProfit, simNewCost,
+      typeLabel, typeName, editTrade, cancelEdit, fillAllShares, quickTrade, delWatch,
+      go, query, queryCode, openStock, openNews, openArticleByUrl, closeNews, loadNews, nextPage,
+      delTrade, submitTrade, addWatch, simQuery, drawChart, drawMinute, drawNavChart, exportCsv
+    }
+  }
+})
+
+app.component('code-input', CodeInput)
+app.mount('#app')
+</script>
+</body>
+</html>

@@ -10,3 +10,7 @@ spring:
     username: root
     password: 123456790
     driver-class-name: com.mysql.cj.jdbc.Driver
+
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true

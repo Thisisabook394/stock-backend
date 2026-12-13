@@ -1,22 +1,19 @@
 package com.stock.mapper;
 
 import com.stock.entity.Watch;
-import org.apache.ibatis.annotations.Delete;
-import org.apache.ibatis.annotations.Insert;
-import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.*;
 
 import java.util.List;
 
 @Mapper
 public interface WatchMapper {
 
-    @Select("SELECT id, code, name FROM watch")
-    List<Watch> findAll();
+    @Select("SELECT id, user_id, code, name FROM watch WHERE user_id = #{userId}")
+    List<Watch> findByUser(Long userId);
 
-    @Insert("INSERT INTO watch(code, name) VALUES(#{code}, #{name})")
+    @Insert("INSERT INTO watch(user_id, code, name) VALUES(#{userId}, #{code}, #{name})")
     void insert(Watch w);
 
-    @Delete("DELETE FROM watch WHERE id = #{id}")
-    void deleteById(Long id);
+    @Delete("DELETE FROM watch WHERE id = #{id} AND user_id = #{userId}")
+    void deleteByIdAndUser(@Param("id") Long id, @Param("userId") Long userId);
 }

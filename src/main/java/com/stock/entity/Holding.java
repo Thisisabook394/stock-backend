@@ -7,6 +7,14 @@ public class Holding {
     private String name;
     private Integer shares;
     private Double cost;
+    private Double realized;
+    private Long userId;
+
+    public Long getUserId() { return userId; }
+    public void setUserId(Long userId) { this.userId = userId; }
+
+    public Double getRealized() { return realized; }
+    public void setRealized(Double realized) { this.realized = realized; }
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
