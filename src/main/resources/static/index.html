@@ -355,6 +355,101 @@ button.tiny { padding: 3px 10px; font-size: 10px; border-color: var(--line); col
 }
 .drawer-close { margin-top: 10px; width: 100%; }
 
+.fab {
+  position: fixed; right: 24px; bottom: 26px;
+  width: 46px; height: 46px; border-radius: 50%;
+  background: var(--ink); color: var(--paper);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-family: Georgia, serif;
+  cursor: pointer; z-index: 110;
+  box-shadow: 0 6px 18px rgba(0,0,0,.16);
+  user-select: none;
+}
+.fab:active { transform: scale(.94); }
+
+.help-panel {
+  position: fixed; right: 24px; bottom: 82px;
+  width: 340px; max-width: calc(100vw - 40px);
+  height: 460px; max-height: calc(100vh - 140px);
+  background: var(--paper);
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  z-index: 110;
+  display: flex; flex-direction: column;
+  box-shadow: 0 18px 50px rgba(0,0,0,.16);
+  overflow: hidden;
+  animation: toastIn .16s ease;
+}
+.help-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 18px; border-bottom: 1px solid var(--line);
+  font-size: 12px; letter-spacing: 3px; color: var(--muted);
+  flex: none;
+}
+.help-head span { cursor: pointer; font-size: 16px; letter-spacing: 0; }
+.help-body {
+  flex: 1; overflow-y: auto; padding: 16px 16px 4px;
+}
+.bubble {
+  max-width: 86%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-size: 13px; line-height: 1.7;
+  margin-bottom: 10px;
+  word-break: break-word;
+}
+.bubble.bot {
+  background: rgba(0,0,0,.045);
+  color: var(--ink);
+  border-bottom-left-radius: 4px;
+}
+.bubble.user {
+  background: var(--ink);
+  color: var(--paper);
+  margin-left: auto;
+  border-bottom-right-radius: 4px;
+}
+.bubble-action {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 3px 12px;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--gold);
+  cursor: pointer;
+  letter-spacing: 1px;
+}
+.bubble-action:hover { background: rgba(176,141,87,.1); }
+
+.help-quick {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  margin: 4px 0 14px;
+}
+.help-quick span {
+  font-size: 11px;
+  padding: 5px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  cursor: pointer;
+  letter-spacing: .5px;
+}
+.help-quick span:hover { border-color: var(--gold); color: var(--gold); }
+
+.help-input {
+  display: flex; gap: 8px; padding: 12px 14px;
+  border-top: 1px solid var(--line); flex: none;
+}
+.help-input input {
+  flex: 1; margin: 0; padding: 8px 2px;
+  font-size: 13px;
+}
+.help-input button {
+  padding: 0 16px; font-size: 12px;
+  border-radius: 999px;
+}
+
 .toast {
   position: fixed; left: 50%; bottom: 98px;
   transform: translateX(-50%);
@@ -1041,10 +1136,56 @@ button.tiny { padding: 3px 10px; font-size: 10px; border-color: var(--line); col
           <div class="sub" style="margin-top:12px">图片压缩后存在本机浏览器，不上传服务器。</div>
         </div>
 
+        <div class="drawer-group">
+          <div class="drawer-label">修 改 密 码</div>
+          <div class="field">
+            <label>原密码</label>
+            <div class="field-line">
+              <input v-model="pwd.old" type="password" />
+            </div>
+          </div>
+          <div class="field">
+            <label>新密码</label>
+            <div class="field-line">
+              <input v-model="pwd.ne" type="password" />
+              <span class="unit">至少 4 位</span>
+            </div>
+          </div>
+          <button class="solid" style="width:100%" @click="changePassword">保存新密码</button>
+          <div class="sub" style="margin-top:10px">改完会自动退出，需要用新密码重新登录。</div>
+        </div>
+
         <button class="solid drawer-close" @click="settingsOpen = false">完 成</button>
       </div>
     </div>
   </div>
+  <div class="fab" @click="helpOpen = !helpOpen">{{ helpOpen ? '×' : '?' }}</div>
+
+  <div v-if="helpOpen" class="help-panel">
+    <div class="help-head">
+      <span style="letter-spacing:3px">问 一 问</span>
+      <span @click="helpOpen = false">×</span>
+    </div>
+
+    <div class="help-body" ref="helpBody">
+      <div v-for="(m, i) in helpMsgs" :key="i" class="bubble" :class="m.role">
+        {{ m.text }}
+        <div v-if="m.tab" class="bubble-action" @click="helpGo(m)">{{ m.label || '去看看' }} ›</div>
+      </div>
+
+      <div class="help-quick" v-if="helpMsgs.length <= 1">
+        <span v-for="q in quickQs" :key="q" @click="askQuick(q)">{{ q }}</span>
+      </div>
+
+      <div v-if="helpLoading" class="bubble bot">…</div>
+    </div>
+
+    <div class="help-input">
+      <input v-model="helpQ" @keyup.enter="askAssistant" placeholder="问点什么…" />
+      <button class="solid" @click="askAssistant">问</button>
+    </div>
+  </div>
+
   <div v-if="toast" class="toast" :class="{err: toastErr}">{{ toast }}</div>
 
   <div v-if="confirmState" class="mask" @click="doConfirm(false)"></div>
@@ -1126,6 +1267,24 @@ const app = createApp({
     let toastTimer = null
     const confirmState = ref(null)
 
+    const pwd = ref({ old: '', ne: '' })
+
+    const helpOpen = ref(false)
+    const helpQ = ref('')
+    const helpLoading = ref(false)
+    const helpBody = ref(null)
+    const helpMsgs = ref([
+      { role: 'bot', text: '我是这个程序的助手，说人话就行。下面这些可以直接点。' }
+    ])
+    const quickQs = [
+      '怎么记一笔',
+      '分红怎么填',
+      '收益曲线怎么没有',
+      '持仓为什么不能删',
+      '数据存在哪',
+      '为什么改了前端不生效'
+    ]
+
     const tab = ref('home')
     const indices = ref([])
     const holdings = ref([])
@@ -1183,6 +1342,71 @@ const app = createApp({
 
     function typeName(t) {
       return { BUY: '买入', SELL: '卖出', DIVIDEND: '分红', SPLIT: '送股' }[t] || t
+    }
+
+    async function changePassword() {
+      if (!pwd.value.old || !pwd.value.ne) { showToast('原密码和新密码都要填'); return }
+
+      const r = await api('/api/account/password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ oldPassword: pwd.value.old, newPassword: pwd.value.ne })
+      })
+
+      if (!r || !r.ok) { showToast((r && r.error) || '修改失败'); return }
+
+      showToast('密码已修改，请重新登录')
+      pwd.value = { old: '', ne: '' }
+      settingsOpen.value = false
+      user.value = null
+      localStorage.removeItem('book_user')
+    }
+
+    async function askAssistant() {
+      const q = helpQ.value.trim()
+      if (!q || helpLoading.value) return
+
+      helpMsgs.value.push({ role: 'user', text: q })
+      helpQ.value = ''
+      helpLoading.value = true
+      scrollHelp()
+
+      try {
+        const r = await api('/api/assistant', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: q })
+        })
+        helpMsgs.value.push({
+          role: 'bot',
+          text: (r && r.answer) || '暂时答不上来，换个说法试试。',
+          tab: (r && r.tab) || null,
+          label: (r && r.label) || null
+        })
+      } catch (e) {
+        helpMsgs.value.push({ role: 'bot', text: '请求出错了，稍后再试。' })
+      }
+
+      helpLoading.value = false
+      scrollHelp()
+    }
+
+    function helpGo(m) {
+      if (!m.tab) return
+      go(m.tab)
+      helpOpen.value = false
+      window.scrollTo(0, 0)
+    }
+
+    async function askQuick(q) {
+      helpQ.value = q
+      await askAssistant()
+    }
+
+    async function scrollHelp() {
+      await nextTick()
+      const el = helpBody.value
+      if (el) el.scrollTop = el.scrollHeight
     }
 
     function showToast(msg) {
@@ -1593,6 +1817,7 @@ const app = createApp({
 
     async function logout() {
       if (!(await askConfirm('退出登录？'))) return
+      try { await api('/api/account/logout', { method: 'POST' }) } catch (e) {}
       user.value = null
       localStorage.removeItem('book_user')
     }
@@ -1951,7 +2176,7 @@ const app = createApp({
 
     return {
       user, mode, authForm, submitAuth, toggleMode, logout,
-      settingsOpen, settings, THEMES, setTheme, setFs, onUpload, clearBg, toast, toastErr, confirmState, doConfirm,
+      settingsOpen, settings, THEMES, setTheme, setFs, onUpload, clearBg, toast, toastErr, confirmState, doConfirm, pwd, changePassword, helpOpen, helpQ, helpLoading, helpBody, helpMsgs, quickQs, askAssistant, askQuick, helpGo,
       tab, indices, holdings, watches, records,
       news, newsLoading, newsUpdated, newsView, favorites, newsDetail, articleLoading,
       announcements, annLoading, isFav, toggleFav, clearFav, showLatest,

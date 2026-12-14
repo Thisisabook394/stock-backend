@@ -65,7 +65,35 @@ public class AuthService {
         return appUserMapper.findIdByToken(token);
     }
 
-    public void logout(Long userId) {
+    /** 退出登录：作废服务端的 token */
+    public Map<String, Object> logout(Long userId) {
         appUserMapper.clearToken(userId);
+
+        Map<String, Object> resp = new HashMap<>();
+        resp.put("ok", true);
+        return resp;
+    }
+
+    public Map<String, Object> changePassword(Long userId, String oldPwd, String newPwd) {
+        Map<String, Object> resp = new HashMap<>();
+
+        AppUser u = appUserMapper.findById(userId);
+        if (u == null || oldPwd == null || !encoder.matches(oldPwd, u.getPassword())) {
+            resp.put("ok", false);
+            resp.put("error", "原密码不对");
+            return resp;
+        }
+
+        if (newPwd == null || newPwd.length() < 4) {
+            resp.put("ok", false);
+            resp.put("error", "新密码至少 4 位");
+            return resp;
+        }
+
+        appUserMapper.updatePassword(userId, encoder.encode(newPwd));
+        appUserMapper.clearToken(userId);
+
+        resp.put("ok", true);
+        return resp;
     }
 }
